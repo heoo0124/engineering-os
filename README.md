@@ -43,8 +43,22 @@ cd ~/projsourcode/engineering-os
 
 - 只对本机**已存在**基础目录的智能体做挂载（Qoder / Claude / OpenCode / MimoCode / Copilot / Agents）。
 - **逐个 skill 建软链接**（而非链接整个 skills 目录），不影响该智能体下用户已有的其它 skill。
-- 幂等：已是指向本仓库的正确软链接则跳过；目标位置存在真实目录/文件则先备份为 `<name>.bak.<timestamp>` 再链接；重复运行零副作用。
-- Codex：仅在 `~/.codex/AGENTS.md` 不存在时创建桥接副本，已存在则提示手动合并。Gemini：只打印配置指引，不改用户 settings.json。
+- 幂等：已是指向本仓库的正确软链接则跳过；目标位置存在真实目录/文件则先备份为 `<name>.bak.<timestamp>`（同秒撞名时自动追加 `.1`/`.2`…）再链接；重复运行零副作用。
+- Codex：**只提示不动手**——无论 `~/.codex/AGENTS.md` 是否存在，脚本都不创建、不覆盖，仅打印接入提示（可选软链接方式 `ln -s <仓库>/.agents/AGENTS.md ~/.codex/AGENTS.md`，软链接随仓库自动更新）。Gemini：只打印配置指引，不改用户 settings.json。
+
+## 仓库位置与软链接注意事项
+
+- 所有挂载均为**绝对路径软链接**，指向本仓库的当前位置。
+- **移动或重命名仓库目录会使全部挂载静默失效**：软链接不会报错，只是各智能体读不到 Skill（表现为 Skill "消失"）。
+- 恢复方法：在**新位置**重新执行 `./install.sh` 即可——脚本会将指向旧位置的失效链接备份后重建为指向新位置。
+
+## 使用方式概览
+
+- **全流程模式**：从 0 开始新项目，从剧本 01 顺序推进。
+- **单点模式**：诉求明确指向某一阶段（如排查 bug、建门禁），直接进对应剧本。
+- **中途接入模式**：接手进行中的项目，**先跑"现状诊断 checklist"**判定阶段与挂接点，再进入对应剧本。
+
+路由逻辑、诊断清单与阶段地图详见 [`.agents/skills/engineering-os/SKILL.md`](.agents/skills/engineering-os/SKILL.md)。
 
 ## 补丁工作流（持续进化）
 

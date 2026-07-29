@@ -41,17 +41,17 @@ description: 个人软件工程方法论操作系统——覆盖需求分析到�
 
 ## 三、阶段地图
 
-| 阶段 | 剧本文件 | 入口条件 | 出口标准 |
-|---|---|---|---|
-| 需求分析 | playbooks/01-requirements-analysis.md | 有诉求但边界或背景未理清 | 产出结构化需求理解，未知项归零或显式列为风险 |
-| 需求确定 | playbooks/02-requirements-confirmation.md | 需求理解已成文 | 通过人工闸门：用户明确答复"开始写代码" |
-| 方案设计 | playbooks/03-solution-design.md | 需求已经用户确认 | 方案选定且拒绝方案留档，任务分解完毕，关键契约固化 |
-| 开发 | playbooks/04-development.md | 任务清单与契约就绪 | 全部任务实现且 gate-fast 绿 |
-| 查 bug | playbooks/05-bug-hunting.md | 有缺陷现象或异常报告 | 根因确认且有最小复现 |
-| 改 bug | playbooks/06-bug-fixing.md | 根因已确认 | 回归测试红→绿，门禁绿，同类缺陷排查完成 |
-| 质量门禁 | playbooks/07-quality-gate.md | 首个可运行模块产生 | 分层门禁建成且绿灯经自证实验可信 |
-| 交付复盘 | playbooks/08-delivery-retrospective.md | 交付物齐备且门禁绿 | 交付物清单完成，复盘三问回答完毕，补丁已记 |
-| 运维部署 | playbooks/09-ops-deployment.md | （预留插槽，未启用） | （待经验注入后填充） |
+| # | 阶段 | 剧本文件 | 入口条件 | 出口标准 |
+|---|---|---|---|---|
+| 01 | 需求分析 | playbooks/01-requirements-analysis.md | 有诉求但边界或背景未理清 | 产出结构化需求理解，未知项归零或显式列为风险 |
+| 02 | 需求确定 | playbooks/02-requirements-confirmation.md | 需求理解已成文 | 通过人工闸门：用户明确答复"开始写代码" |
+| 03 | 方案设计 | playbooks/03-solution-design.md | 需求已经用户确认 | 方案选定且拒绝方案留档，任务分解完毕，关键契约固化 |
+| 04 | 开发 | playbooks/04-development.md | 任务清单与契约就绪 | 全部任务实现且 gate-fast 绿 |
+| 05 | 查 bug | playbooks/05-bug-hunting.md | 有缺陷现象或异常报告 | 根因确认且有最小复现 |
+| 06 | 改 bug | playbooks/06-bug-fixing.md | 根因已确认 | 回归测试红→绿，门禁绿，同类缺陷排查完成 |
+| 07 | 质量门禁 | playbooks/07-quality-gate.md | 首个可运行模块产生 | 分层门禁建成且绿灯经自证实验可信 |
+| 08 | 交付复盘 | playbooks/08-delivery-retrospective.md | 交付物齐备且门禁绿 | 交付物清单完成，复盘三问回答完毕，补丁已记 |
+| 09 | 运维部署 | playbooks/09-ops-deployment.md | （预留插槽，未启用） | （待经验注入后填充） |
 
 ## 四、全局铁律
 

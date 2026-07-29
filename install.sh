@@ -2,17 +2,48 @@
 # engineering-os 跨智能体分发安装脚本
 # 用法：./install.sh
 # 行为：检测本机已存在的智能体基础目录，逐个 skill 建软链接指向本仓库。
-# 幂等：正确软链接→跳过；真实目录/文件占位→先备份为 <name>.bak.<timestamp> 再链接。
+# 幂等：正确软链接→跳过；真实目录/文件占位→先备份为 <name>.bak.<timestamp>（撞名时追加 .1/.2…）再链接。
 # 红线：不删除用户任何文件（备份用 mv），不覆盖非本仓库内容。
 set -euo pipefail
 
-REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# 解析脚本真实路径：兼容通过软链接调用（macOS readlink 无 -f，用循环解析）
+SCRIPT_PATH="${BASH_SOURCE[0]}"
+while [ -L "$SCRIPT_PATH" ]; do
+  LINK_TARGET="$(readlink "$SCRIPT_PATH")"
+  case "$LINK_TARGET" in
+    /*) SCRIPT_PATH="$LINK_TARGET" ;;
+    *)  SCRIPT_PATH="$(dirname "$SCRIPT_PATH")/$LINK_TARGET" ;;
+  esac
+done
+REPO_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
 SKILLS_SRC="$REPO_DIR/.agents/skills"
 SKILLS=(engineering-os quality-contract-gate)
 TS="$(date +%s)"
 
+# 源目录保护：源缺失则立即报错退出，防止生成指向不存在路径的坏链接
+if [ ! -d "$SKILLS_SRC" ]; then
+  echo "错误：skills 源目录不存在：$SKILLS_SRC" >&2
+  exit 1
+fi
+for name in "${SKILLS[@]}"; do
+  if [ ! -d "$SKILLS_SRC/$name" ]; then
+    echo "错误：skill 源目录不存在：$SKILLS_SRC/$name" >&2
+    exit 1
+  fi
+done
+
 SUMMARY=()
 RESULT=""
+
+# backup_dst <目标路径>：输出一个不存在的备份名（.bak.$TS，撞名时依次尝试 .bak.$TS.1、.bak.$TS.2…）
+backup_dst() {
+  local dst="$1" bak="$1.bak.$TS" i=1
+  while [ -e "$bak" ] || [ -L "$bak" ]; do
+    bak="$dst.bak.$TS.$i"
+    i=$((i + 1))
+  done
+  printf '%s' "$bak"
+}
 
 # link_skill <目标 skills 目录> <skill 名>：结果写入全局 RESULT
 link_skill() {
@@ -30,17 +61,21 @@ link_skill() {
       return 0
     fi
     # 指向别处的软链接：备份后重建（mv 不删除任何数据）
-    mv "$dst" "$dst.bak.$TS"
+    local bak
+    bak="$(backup_dst "$dst")"
+    mv "$dst" "$bak"
     ln -s "$src" "$dst"
-    RESULT="$name: 已挂载（原软链接指向 $current，已备份为 $name.bak.$TS）"
+    RESULT="$name: 已挂载（原软链接指向 $current，已备份为 $(basename "$bak")）"
     return 0
   fi
 
   if [ -e "$dst" ]; then
     # 真实目录/文件占位：备份后链接，绝不覆盖删除
-    mv "$dst" "$dst.bak.$TS"
+    local bak
+    bak="$(backup_dst "$dst")"
+    mv "$dst" "$bak"
     ln -s "$src" "$dst"
-    RESULT="$name: 已挂载（原有真实文件已备份为 $name.bak.$TS）"
+    RESULT="$name: 已挂载（原有真实文件已备份为 $(basename "$bak")）"
     return 0
   fi
 
@@ -74,13 +109,12 @@ install_agent "MimoCode" "$HOME/.config/mimocode" "$HOME/.config/mimocode/skills
 install_agent "Copilot"  "$HOME/.copilot"         "$HOME/.copilot/skills"
 install_agent "Agents"   "$HOME/.agents"          "$HOME/.agents/skills"
 
-# Codex：AGENTS.md 桥接（不自动覆盖已有文件）
+# Codex：AGENTS.md 桥接只提示不动手（不自动创建/覆盖任何文件）
 if [ -d "$HOME/.codex" ]; then
   if [ -e "$HOME/.codex/AGENTS.md" ]; then
-    SUMMARY+=("[Codex] 跳过：~/.codex/AGENTS.md 已存在，请手动合并 $REPO_DIR/.agents/AGENTS.md 的内容")
+    SUMMARY+=("[Codex] 提示：~/.codex/AGENTS.md 已存在，本脚本不改动；如需接入请手动合并 $REPO_DIR/.agents/AGENTS.md 的内容，或改用软链接 ln -s $REPO_DIR/.agents/AGENTS.md ~/.codex/AGENTS.md（先自行备份原文件）")
   else
-    cp "$REPO_DIR/.agents/AGENTS.md" "$HOME/.codex/AGENTS.md"
-    SUMMARY+=("[Codex] 已创建 ~/.codex/AGENTS.md 桥接副本（副本不随仓库自动更新，更新后请重跑手动合并）")
+    SUMMARY+=("[Codex] 提示：本脚本不自动创建 ~/.codex/AGENTS.md；如需接入可执行 ln -s $REPO_DIR/.agents/AGENTS.md ~/.codex/AGENTS.md（软链接随仓库自动更新）")
   fi
 else
   SUMMARY+=("[Codex] 跳过：~/.codex 不存在")
