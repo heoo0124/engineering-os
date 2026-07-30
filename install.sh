@@ -108,6 +108,16 @@ install_agent "OpenCode" "$HOME/.config/opencode" "$HOME/.config/opencode/skills
 install_agent "MimoCode" "$HOME/.config/mimocode" "$HOME/.config/mimocode/skills"
 install_agent "Copilot"  "$HOME/.copilot"         "$HOME/.copilot/skills"
 install_agent "Agents"   "$HOME/.agents"          "$HOME/.agents/skills"
+# Devin Desktop（原 Windsurf，2026-06 迁移完成）：全局技能目录保持向后兼容未改名
+install_agent "Devin Desktop" "$HOME/.codeium/windsurf" "$HOME/.codeium/windsurf/skills"
+
+# Devin CLI：官方只约定全局 AGENTS.md（~/.config/devin/AGENTS.md），无全局 skills 目录约定
+# → 与 Codex 同策略，只提示不动手；项目内 .agents/skills/ 本就自动扫描，无需挂载
+if [ -d "$HOME/.config/devin" ]; then
+  SUMMARY+=("[Devin CLI] 提示：Devin CLI 会自动读取项目内 .agents/skills/ 与仓库根 AGENTS.md，本仓库天然零配置生效；如需全局规则可手动执行 ln -s $REPO_DIR/.agents/AGENTS.md ~/.config/devin/AGENTS.md（本脚本不自动写全局 AGENTS.md；若已存在请先自行备份）")
+else
+  SUMMARY+=("[Devin CLI] 跳过：~/.config/devin 不存在")
+fi
 
 # Codex：AGENTS.md 桥接只提示不动手（不自动创建/覆盖任何文件）
 if [ -d "$HOME/.codex" ]; then

@@ -8,7 +8,7 @@
 - **两个 Skill**：
   - `engineering-os`：主剧本（路由器 + 01–09 阶段剧本 + 工具映射 + 补丁日志）。
   - `quality-contract-gate`：质量契约门禁（被剧本 07 薄封装调用，也可独立使用）。
-- **AGENTS.md 桥接**：`.agents/AGENTS.md` 为一页纸摘要，供只认 AGENTS.md 的智能体（Codex/Cursor）使用。
+- **AGENTS.md 桥接**：`.agents/AGENTS.md` 为一页纸摘要，供只认 AGENTS.md 的智能体（Codex/Cursor/Devin）使用；仓库根 `AGENTS.md` 是指向它的相对软链接，满足「仓库根查找 AGENTS.md」的业界标准位。
 
 ## 目录结构
 
@@ -16,6 +16,7 @@
 engineering-os/
 ├── install.sh                  # 跨智能体安装脚本（幂等可重跑）
 ├── README.md
+├── AGENTS.md -> .agents/AGENTS.md   # 标准位软链接（Devin/Codex 等在仓库根查找）
 └── .agents/
     ├── AGENTS.md               # 桥接摘要（Codex/Cursor 用）
     └── skills/
@@ -41,10 +42,20 @@ cd ~/projsourcode/engineering-os
 
 脚本行为：
 
-- 只对本机**已存在**基础目录的智能体做挂载（Qoder / Claude / OpenCode / MimoCode / Copilot / Agents）。
+- 只对本机**已存在**基础目录的智能体做挂载（Qoder / Claude / OpenCode / MimoCode / Copilot / Agents / Devin Desktop）。
 - **逐个 skill 建软链接**（而非链接整个 skills 目录），不影响该智能体下用户已有的其它 skill。
 - 幂等：已是指向本仓库的正确软链接则跳过；目标位置存在真实目录/文件则先备份为 `<name>.bak.<timestamp>`（同秒撞名时自动追加 `.1`/`.2`…）再链接；重复运行零副作用。
-- Codex：**只提示不动手**——无论 `~/.codex/AGENTS.md` 是否存在，脚本都不创建、不覆盖，仅打印接入提示（可选软链接方式 `ln -s <仓库>/.agents/AGENTS.md ~/.codex/AGENTS.md`，软链接随仓库自动更新）。Gemini：只打印配置指引，不改用户 settings.json。
+- Devin：三形态各自的生效方式见下节。Codex：**只提示不动手**——无论 `~/.codex/AGENTS.md` 是否存在，脚本都不创建、不覆盖，仅打印接入提示（可选软链接方式 `ln -s <仓库>/.agents/AGENTS.md ~/.codex/AGENTS.md`，软链接随仓库自动更新）。Gemini：只打印配置指引，不改用户 settings.json。
+
+## Devin 支持（三形态）
+
+| 形态 | 生效方式 |
+| --- | --- |
+| **Devin Web / 打开本仓库** | **零配置**——skills 已在 `.agents/skills/` 下，Devin 按 agentskills.io 标准自动扫描；仓库根 `AGENTS.md` 同时自动生效。 |
+| **Devin Desktop**（原 Windsurf） | 由 `install.sh` 自动挂载到全局技能目录 `~/.codeium/windsurf/skills/`（该目录名向后兼容未改名），使两个 Skill 在**任何项目**中可用。 |
+| **Devin CLI** | 项目级自动扫描 `.devin/skills/` 与 `.agents/skills/`，本仓库直接可用；全局规则为 `~/.config/devin/AGENTS.md`，脚本**只提示不动手**，需手动 `ln -s <仓库>/.agents/AGENTS.md ~/.config/devin/AGENTS.md`。 |
+
+> 仓库根 `AGENTS.md` 是**相对软链接**（`-> .agents/AGENTS.md`），已纳入 git。Windows 用户若 git 未启用符号链接支持，可将其替换为 `.agents/AGENTS.md` 的副本，或在克隆前执行 `git config core.symlinks true`。
 
 ## 仓库位置与软链接注意事项
 
@@ -75,7 +86,7 @@ cd ~/projsourcode/engineering-os
 install_agent "NewAgent" "$HOME/.newagent" "$HOME/.newagent/skills"
 ```
 
-约定：以基础目录是否存在为检测条件，skills 目录按该智能体的官方约定填写。
+约定：以基础目录是否存在为检测条件，skills 目录按该智能体的官方约定填写。最新实例是 Devin Desktop（`install_agent "Devin Desktop" "$HOME/.codeium/windsurf" "$HOME/.codeium/windsurf/skills"`）——若该智能体只认全局 AGENTS.md 而无全局 skills 目录约定（如 Devin CLI、Codex），则**只加提示分支、不自动写用户配置文件**。
 
 ## 卸载
 
