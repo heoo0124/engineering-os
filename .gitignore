@@ -2,3 +2,6 @@
 *.bak.*
 .idea/
 .vscode/
+
+# 本地私有文稿，不入仓库
+docs/复盘*.md
