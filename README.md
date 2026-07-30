@@ -57,6 +57,20 @@ cd ~/projsourcode/engineering-os
 
 > 仓库根 `AGENTS.md` 是**相对软链接**（`-> .agents/AGENTS.md`），已纳入 git。Windows 用户若 git 未启用符号链接支持，可将其替换为 `.agents/AGENTS.md` 的副本，或在克隆前执行 `git config core.symlinks true`。
 
+## IDE 插件兼容性
+
+2026-07-30 调研核实：
+
+| IDE 插件 | Skills 支持 | 用户级目录共享 | 生效方式 |
+| --- | --- | --- | --- |
+| **Qoder**（JetBrains/VS Code 插件） | ✅ | ✅ 与桌面版共享 `~/.qoder/skills/` | **零配置**，本仓库挂载后重启 IDE 即生效（官方："Skills work identically in both Qoder IDE and CLI"） |
+| **Claude Code**（JetBrains 插件） | ✅ | ✅ 本质是 CLI 包装，共享 `~/.claude/skills/` | **零配置** |
+| **JetBrains AI Assistant**（Junie/Codex） | ✅ | 支持从 `~/.claude/skills/`、`~/.codex/skills/` 导入 | 半自动：UI 一键导入 |
+| **GitHub Copilot**（JetBrains 插件） | ⚠️ | ❌ 已知 issue：全局技能未被识别 | 需操作：把 skill 复制/链接到项目 `.agents/skills/`（本仓库项目内使用时天然满足） |
+| **Gemini Code Assist**（JetBrains） | 未确认 | 未见官方文档说明 | 待官方明确 |
+
+通用规则：**凡 IDE 插件与其 CLI/桌面版共享用户级配置目录（或本质为 CLI 包装）的，本仓库的软链接挂载零成本生效；独立实现的插件需项目级放置。**
+
 ## 仓库位置与软链接注意事项
 
 - 所有挂载均为**绝对路径软链接**，指向本仓库的当前位置。
