@@ -8,7 +8,7 @@
 - **两个 Skill**：
   - `engineering-os`：主剧本（路由器 + 01–09 阶段剧本 + 工具映射 + 补丁日志）。
   - `quality-contract-gate`：质量契约门禁（被剧本 07 薄封装调用，也可独立使用）。
-- **AGENTS.md 桥接**：`.agents/AGENTS.md` 为一页纸摘要，供只认 AGENTS.md 的智能体（Codex/Cursor/Devin）使用；仓库根 `AGENTS.md` 是指向它的相对软链接，满足「仓库根查找 AGENTS.md」的业界标准位。
+- **AGENTS.md 桥接**：`.agents/AGENTS.md` 为一页纸摘要，供只认 AGENTS.md 的智能体（Codex/Cursor/Devin/CodeBuddy）使用；仓库根 `AGENTS.md` 是指向它的相对软链接，满足「仓库根查找 AGENTS.md」的业界标准位。
 
 ## 目录结构
 
@@ -42,9 +42,10 @@ cd ~/projsourcode/engineering-os
 
 脚本行为：
 
-- 只对本机**已存在**基础目录的智能体做挂载（Qoder / Claude / OpenCode / MimoCode / Copilot / Agents / Devin Desktop）。
+- 只对本机**已存在**基础目录的智能体做挂载（Qoder / Claude / OpenCode / MimoCode / Copilot / Agents / CodeBuddy / Devin Desktop）。
 - **逐个 skill 建软链接**（而非链接整个 skills 目录），不影响该智能体下用户已有的其它 skill。
 - 幂等：已是指向本仓库的正确软链接则跳过；目标位置存在真实目录/文件则先备份为 `<name>.bak.<timestamp>`（同秒撞名时自动追加 `.1`/`.2`…）再链接；重复运行零副作用。
+- CodeBuddy：自动挂载到 `~/.codebuddy/skills/`，**IDE 侧需手动开启一次**（见「CodeBuddy 支持」小节）。
 - Devin：三形态各自的生效方式见下节。Codex：**只提示不动手**——无论 `~/.codex/AGENTS.md` 是否存在，脚本都不创建、不覆盖，仅打印接入提示（可选软链接方式 `ln -s <仓库>/.agents/AGENTS.md ~/.codex/AGENTS.md`，软链接随仓库自动更新）。Gemini：只打印配置指引，不改用户 settings.json。
 
 ## Devin 支持（三形态）
@@ -56,6 +57,19 @@ cd ~/projsourcode/engineering-os
 | **Devin CLI** | 项目级自动扫描 `.devin/skills/` 与 `.agents/skills/`，本仓库直接可用；全局规则为 `~/.config/devin/AGENTS.md`，脚本**只提示不动手**，需手动 `ln -s <仓库>/.agents/AGENTS.md ~/.config/devin/AGENTS.md`。 |
 
 > 仓库根 `AGENTS.md` 是**相对软链接**（`-> .agents/AGENTS.md`），已纳入 git。Windows 用户若 git 未启用符号链接支持，可将其替换为 `.agents/AGENTS.md` 的副本，或在克隆前执行 `git config core.symlinks true`。
+
+## CodeBuddy 支持
+
+2026-08-03 调研核实（官方文档：[CLI Skills](https://www.codebuddy.cn/docs/cli/skills)、[IDE Skills](https://www.codebuddy.cn/docs/ide/Features/Skills)）：CodeBuddy 原生兼容 Agent Skills 标准（SKILL.md + frontmatter），与 Claude Code 生态对齐；项目级目录为 `.codebuddy/skills/`（优先于用户级），**不读** `.agents/skills/`。
+
+| 维度 | 生效方式 |
+| --- | --- |
+| **挂载点** | 用户级 `~/.codebuddy/skills/`（IDE 与 CLI 共用），由 `install.sh` 自动挂载。 |
+| **CLI** | **无需手动**——按 SKILL.md 的 `description` 匹配自动触发；`/skills` 查看面板验证加载，`/engineering-os` 可手动调用。官方 FAQ：技能未触发时首先检查 description 是否清晰。 |
+| **IDE** | **需手动开启一次**：在「对话设置 → Skills 列表」勾选开启 `engineering-os` / `quality-contract-gate`，后续会话即可使用；或在输入框直接选择技能（4.10.0+ 输入框已接入 Skills）。 |
+| **桥接兜底** | 项目根无 `CODEBUDDY.md` 时，CodeBuddy IDE 与 CLI 都会**自动全文加载仓库根 `AGENTS.md`**——在本仓库内工作时，方法论入口不依赖手动选择 skill。 |
+
+> 挂载采用软链接方式；skills 目录下的软链接是否被 IDE 扫描，官方文档未明文说明。若 IDE 未识别，可在设置页用「导入 Skill」功能指向本仓库目录作为兜底。
 
 ## IDE 插件兼容性
 
@@ -100,7 +114,7 @@ cd ~/projsourcode/engineering-os
 install_agent "NewAgent" "$HOME/.newagent" "$HOME/.newagent/skills"
 ```
 
-约定：以基础目录是否存在为检测条件，skills 目录按该智能体的官方约定填写。最新实例是 Devin Desktop（`install_agent "Devin Desktop" "$HOME/.codeium/windsurf" "$HOME/.codeium/windsurf/skills"`）——若该智能体只认全局 AGENTS.md 而无全局 skills 目录约定（如 Devin CLI、Codex），则**只加提示分支、不自动写用户配置文件**。
+约定：以基础目录是否存在为检测条件，skills 目录按该智能体的官方约定填写。最新实例是 CodeBuddy（`install_agent "CodeBuddy" "$HOME/.codebuddy" "$HOME/.codebuddy/skills"`）——若该智能体只认全局 AGENTS.md 而无全局 skills 目录约定（如 Devin CLI、Codex），则**只加提示分支、不自动写用户配置文件**。
 
 ## 卸载
 

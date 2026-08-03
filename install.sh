@@ -108,6 +108,9 @@ install_agent "OpenCode" "$HOME/.config/opencode" "$HOME/.config/opencode/skills
 install_agent "MimoCode" "$HOME/.config/mimocode" "$HOME/.config/mimocode/skills"
 install_agent "Copilot"  "$HOME/.copilot"         "$HOME/.copilot/skills"
 install_agent "Agents"   "$HOME/.agents"          "$HOME/.agents/skills"
+# CodeBuddy（腾讯，2026-08-03 调研）：用户级技能目录 ~/.codebuddy/skills/，IDE 与 CLI 共用；
+# IDE 侧需在「对话设置 → Skills 列表」手动开启（详见 README「CodeBuddy 支持」小节）
+install_agent "CodeBuddy" "$HOME/.codebuddy"       "$HOME/.codebuddy/skills"
 # Devin Desktop（原 Windsurf，2026-06 迁移完成）：全局技能目录保持向后兼容未改名
 install_agent "Devin Desktop" "$HOME/.codeium/windsurf" "$HOME/.codeium/windsurf/skills"
 
