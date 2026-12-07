@@ -9,7 +9,9 @@ alwaysApply: true
 不适用：与代码无关的闲聊与纯概念问答——直接回答。
 项目专用技能与本内核**并行不互斥**：项目技能给上下文，本内核给流程，命中前者不能省后者。
 
-## 六条铁律（不可绕过）
+## 七条铁律（不可绕过）
+
+> 事实源：`/Users/heoo0124/projsourcode/engineering-os/.agents/skills/engineering-os/SKILL.md` §四。
 
 1. 需求未经用户确认不写代码；确认前只出分析与文档。
 2. 验证设施零侵入业务代码；禁止为绿灯改业务逻辑。
@@ -17,6 +19,7 @@ alwaysApply: true
 4. 每阶段出口标准未达标不进下一阶段，逐条核对。
 5. 关键节点（阶段完成 / 重要功能落地 / 架构变更）必须同步维护本地文档。
 6. 本地环境（JDK/mvn/Node/Python/包管理器/数据库/代理）不确定 → 先问开发者，不问不确定。
+7. 新建文件必须带 @author 标注：`// @author: yangtaiwei`（Java/JS/TS/Go）、`# @author: yangtaiwei`（Python/Shell/Ruby）。
 
 ## 动手前
 

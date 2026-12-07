@@ -63,7 +63,7 @@ link_single() {
     bak="$(backup_dst "$dst")"
     mv "$dst" "$bak"
     ln -s "$src" "$dst"
-    RESULT="已挂载（原软链接指向 $current，已备份为 $(basename "$bak")）"
+    RESULT="已挂载（原软链接指向 ${current}，已备份为 $(basename "$bak")）"
     return 0
   fi
 
@@ -139,7 +139,19 @@ fi
 # 会被**每个会话全文注入**——等价于全局指令位。此处只做 marker 守护的追加：
 # 已含条款则跳过，绝不改写或删除既有条目（追加是纯增量，可手工回退）。
 KERNEL_MARKER="【强制·全局开发内核】"
-KERNEL_LINE="- ${KERNEL_MARKER}任何代码相关任务（含看代码/熟悉项目/改bug/重构/迁移/建门禁/复盘，**只读也算**）动手前先读 ${REPO_DIR}/.agents/AGENTS.global.md，按其六条铁律与剧本入口执行；项目专用技能与之并行不互斥"
+# 铁律条数从事实源动态读取，避免此处硬编码的"六条/七条"与 SKILL.md 漂移。
+# 读取失败（文件缺失/格式变化）时退化为不写条数，绝不写死一个可能过时的数字。
+SKILL_SRC="$SKILLS_SRC/engineering-os/SKILL.md"
+RULE_COUNT=""
+if [ -f "$SKILL_SRC" ]; then
+  RULE_COUNT="$(awk '/^## 四、全局铁律/{f=1;next} f&&/^## /{exit} f&&/^[0-9]+\./{c++} END{print c+0}' "$SKILL_SRC")"
+fi
+if [ -n "$RULE_COUNT" ] && [ "$RULE_COUNT" -gt 0 ] 2>/dev/null; then
+  RULE_PHRASE="按其 ${RULE_COUNT} 条铁律与剧本入口执行"
+else
+  RULE_PHRASE="按其全局铁律与剧本入口执行"
+fi
+KERNEL_LINE="- ${KERNEL_MARKER}任何代码相关任务（含看代码/熟悉项目/改bug/重构/迁移/建门禁/复盘，**只读也算**）动手前先读 ${REPO_DIR}/.agents/AGENTS.global.md，${RULE_PHRASE}；项目专用技能与之并行不互斥"
 ensure_kernel_line() {
   local label="$1" mem="$2"
   if [ ! -f "$mem" ]; then
@@ -151,7 +163,7 @@ ensure_kernel_line() {
     return 0
   fi
   printf '%s\n' "$KERNEL_LINE" >> "$mem"
-  SUMMARY+=("[$label] 已追加内核条款到 $mem（该文件每会话全文注入）")
+  SUMMARY+=("[$label] 已追加内核条款到 ${mem}（该文件每会话全文注入）")
 }
 ensure_kernel_line "Qoder CLI" "$HOME/.qoder-cn/memory/MEMORY.md"
 ensure_kernel_line "Qoder IDE" "$HOME/.qoder/memory/MEMORY.md"
