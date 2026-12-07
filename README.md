@@ -15,7 +15,10 @@
 ```
 engineering-os/
 ├── install.sh                  # 跨智能体安装脚本（幂等可重跑）
+├── scripts/
+│   └── check_docs.py           # 文档一致性守卫（gate：铁律/断链/重复段/补丁ID/install.sh）
 ├── README.md
+├── AGENTS.template.md          # 复制到其它项目根的规范模板
 ├── AGENTS.md -> .agents/AGENTS.md   # 标准位软链接（Devin/Codex 等在仓库根查找）
 └── .agents/
     ├── AGENTS.md               # 桥接摘要（Codex/Cursor 用）
@@ -23,16 +26,30 @@ engineering-os/
     ├── CODEBUDDY.rule.md       # CodeBuddy 用户规则的粘贴源（IDE 只认 GUI 创建的规则）
     └── skills/
         ├── engineering-os/
-        │   ├── SKILL.md        # 主路由器：进入方式 / 阶段地图 / 全局铁律
+        │   ├── SKILL.md        # 主路由器：进入方式 / 阶段地图 / 全局铁律（事实源）
         │   ├── playbooks/      # 01-09 阶段剧本（09 为运维部署预留插槽）
         │   ├── reference.md    # 六语言工具映射
-        │   └── PATCHES.md      # 全局补丁日志
+        │   ├── PATCHES.md      # 活跃补丁（近两月）+ 已升格索引
+        │   └── PATCHES-archive.md  # 历史补丁归档（原样搬移，可追溯）
         └── quality-contract-gate/
             ├── SKILL.md
             ├── reference.md
             ├── templates.md
             └── PATCHES.md
 ```
+
+## 文档一致性守卫（gate）
+
+文档即产品，所以文档漂移必须能被机器抓住，而不是靠人眼复核。
+
+```bash
+python3 scripts/check_docs.py     # 退出码 0 全绿，1 有阻断项
+```
+
+六项检查：**铁律条数与顺序**（5 份 agent 面向文件必须与 `SKILL.md` 事实源一致）、**相对链接可解析**、**无重复段落**、**SKILL frontmatter 完整**、**补丁 ID 不重复**、**install.sh 语法**（含 `$var` 紧跟中文标点导致 `unbound variable` 的隐蔽陷阱）。
+
+「全局铁律」的**唯一事实源是 `SKILL.md` §四**；其余四处（`AGENTS.md`、`AGENTS.global.md`、`CODEBUDDY.rule.md`、`AGENTS.template.md`）是注入副本，允许措辞更简，但**条数与顺序必须一致**——由守卫强制。
+
 
 ## 安装
 

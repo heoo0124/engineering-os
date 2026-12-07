@@ -36,7 +36,15 @@
 ## 动手前的两个动作
 
 1. 读上面选定的剧本全文（路径 = 剧本目录 + `<名>.md`）。
-2. 查历史踩坑是否命中：`/Users/heoo0124/projsourcode/engineering-os/.agents/skills/engineering-os/PATCHES.md`
+2. **按关键词检索**历史踩坑，不要通读全文（全量约 10K+ token，通读会挤掉真正需要的上下文）：
+
+   ```bash
+   grep -n -i "关键词1|关键词2" \
+     /Users/heoo0124/projsourcode/engineering-os/.agents/skills/engineering-os/PATCHES.md \
+     /Users/heoo0124/projsourcode/engineering-os/.agents/skills/engineering-os/PATCHES-archive.md
+   ```
+
+   命中条目再读原文；无命中就继续，不要为了"保险"而全量加载。
 
 其它入口：主路由器 `.../engineering-os/SKILL.md` · 工具映射 `.../reference.md` · 门禁 Skill `/Users/heoo0124/projsourcode/engineering-os/.agents/skills/quality-contract-gate/SKILL.md`
 
