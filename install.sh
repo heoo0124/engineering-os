@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # engineering-os 跨智能体分发安装脚本
 # 用法：./install.sh
-# 行为：检测本机已存在的智能体基础目录，逐个 skill 建软链接指向本仓库。
+# 行为：检测本机已存在的智能体基础目录，逐个 skill 建软链接指向本仓库；另挂 MimoCode 全局 AGENTS.md 桥接。
 # 幂等：正确软链接→跳过；真实目录/文件占位→先备份为 <name>.bak.<timestamp>（撞名时追加 .1/.2…）再链接。
 # 红线：不删除用户任何文件（备份用 mv），不覆盖非本仓库内容。
 set -euo pipefail
@@ -45,19 +45,17 @@ backup_dst() {
   printf '%s' "$bak"
 }
 
-# link_skill <目标 skills 目录> <skill 名>：结果写入全局 RESULT
-link_skill() {
-  local target_dir="$1" name="$2"
-  local src="$SKILLS_SRC/$name"
-  local dst="$target_dir/$name"
+# link_single <源文件> <目标路径>：结果写入全局 RESULT。单文件挂载（用于 AGENTS.md 等指令位桥接）
+link_single() {
+  local src="$1" dst="$2"
 
-  mkdir -p "$target_dir"
+  mkdir -p "$(dirname "$dst")"
 
   if [ -L "$dst" ]; then
     local current
     current="$(readlink "$dst")"
     if [ "$current" = "$src" ]; then
-      RESULT="$name: 跳过（已是指向本仓库的软链接）"
+      RESULT="跳过（已是指向本仓库的软链接）"
       return 0
     fi
     # 指向别处的软链接：备份后重建（mv 不删除任何数据）
@@ -65,7 +63,7 @@ link_skill() {
     bak="$(backup_dst "$dst")"
     mv "$dst" "$bak"
     ln -s "$src" "$dst"
-    RESULT="$name: 已挂载（原软链接指向 $current，已备份为 $(basename "$bak")）"
+    RESULT="已挂载（原软链接指向 $current，已备份为 $(basename "$bak")）"
     return 0
   fi
 
@@ -75,12 +73,19 @@ link_skill() {
     bak="$(backup_dst "$dst")"
     mv "$dst" "$bak"
     ln -s "$src" "$dst"
-    RESULT="$name: 已挂载（原有真实文件已备份为 $(basename "$bak")）"
+    RESULT="已挂载（原有真实文件已备份为 $(basename "$bak")）"
     return 0
   fi
 
   ln -s "$src" "$dst"
-  RESULT="$name: 已挂载（新建软链接）"
+  RESULT="已挂载（新建软链接）"
+}
+
+# link_skill <目标 skills 目录> <skill 名>：结果写入全局 RESULT
+link_skill() {
+  local target_dir="$1" name="$2"
+  link_single "$SKILLS_SRC/$name" "$target_dir/$name"
+  RESULT="$name: $RESULT"
 }
 
 # install_agent <智能体名> <基础目录> <skills 目录>
@@ -113,6 +118,51 @@ install_agent "Agents"   "$HOME/.agents"          "$HOME/.agents/skills"
 install_agent "CodeBuddy" "$HOME/.codebuddy"       "$HOME/.codebuddy/skills"
 # Devin Desktop（原 Windsurf，2026-06 迁移完成）：全局技能目录保持向后兼容未改名
 install_agent "Devin Desktop" "$HOME/.codeium/windsurf" "$HOME/.codeium/windsurf/skills"
+
+# MimoCode 全局指令桥接（2026-09-22 反编译核实）：引擎 src/session/instruction.ts 的 globalFiles()
+# 按序探测 $MIMOCODE_CONFIG_DIR/AGENTS.md → ~/.config/mimocode/AGENTS.md → ~/.claude/CLAUDE.md，
+# **首个存在即注入 system prompt**（是 break 不是全量）。放全局位可一次覆盖所有项目，
+# 免去逐项目投放；因探测顺序在前，它会遮蔽 ~/.claude/CLAUDE.md，故桥接文件需自带完整规则。
+if [ -d "$HOME/.config/mimocode" ]; then
+  if [ ! -f "$REPO_DIR/.agents/AGENTS.global.md" ]; then
+    echo "错误：全局桥接文件不存在：$REPO_DIR/.agents/AGENTS.global.md" >&2
+    exit 1
+  fi
+  RESULT=""
+  link_single "$REPO_DIR/.agents/AGENTS.global.md" "$HOME/.config/mimocode/AGENTS.md"
+  SUMMARY+=("[MimoCode 全局桥接] AGENTS.md: $RESULT")
+else
+  SUMMARY+=("[MimoCode 全局桥接] 跳过：~/.config/mimocode 不存在")
+fi
+
+# Qoder（CLI 与 IDE 两个变体）无全局 AGENTS.md 位，但 ~/.<variant>/memory/MEMORY.md
+# 会被**每个会话全文注入**——等价于全局指令位。此处只做 marker 守护的追加：
+# 已含条款则跳过，绝不改写或删除既有条目（追加是纯增量，可手工回退）。
+KERNEL_MARKER="【强制·全局开发内核】"
+KERNEL_LINE="- ${KERNEL_MARKER}任何代码相关任务（含看代码/熟悉项目/改bug/重构/迁移/建门禁/复盘，**只读也算**）动手前先读 ${REPO_DIR}/.agents/AGENTS.global.md，按其六条铁律与剧本入口执行；项目专用技能与之并行不互斥"
+ensure_kernel_line() {
+  local label="$1" mem="$2"
+  if [ ! -f "$mem" ]; then
+    SUMMARY+=("[$label] 跳过：$mem 不存在")
+    return 0
+  fi
+  if grep -qF "$KERNEL_MARKER" "$mem"; then
+    SUMMARY+=("[$label] 跳过：内核条款已在 $mem")
+    return 0
+  fi
+  printf '%s\n' "$KERNEL_LINE" >> "$mem"
+  SUMMARY+=("[$label] 已追加内核条款到 $mem（该文件每会话全文注入）")
+}
+ensure_kernel_line "Qoder CLI" "$HOME/.qoder-cn/memory/MEMORY.md"
+ensure_kernel_line "Qoder IDE" "$HOME/.qoder/memory/MEMORY.md"
+
+# CodeBuddy：用户规则无文件挂载点（P-7 实证：IDE 只读 GUI 创建的规则，手写 ~/.codebuddy/rules/ 不生效）
+# → 与 Codex/Devin CLI 同策略，只提示不动手。
+if [ -d "$HOME/.codebuddy" ]; then
+  SUMMARY+=("[CodeBuddy 规则] 提示：需在 IDE 内 GUI 创建（设置 → Rules → Create Rule → User Rule → Always），粘贴源为 $REPO_DIR/.agents/CODEBUDDY.rule.md；改该文件后要重贴一次。项目根 CODEBUDDY.md/AGENTS.md 会被全文加载，可作兜底")
+else
+  SUMMARY+=("[CodeBuddy 规则] 跳过：~/.codebuddy 不存在")
+fi
 
 # Devin CLI：官方只约定全局 AGENTS.md（~/.config/devin/AGENTS.md），无全局 skills 目录约定
 # → 与 Codex 同策略，只提示不动手；项目内 .agents/skills/ 本就自动扫描，无需挂载
