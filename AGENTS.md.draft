@@ -1,0 +1,50 @@
+# engineering-os（AGENTS.md 桥接摘要 · 优化草稿）
+
+> 本文件供只读取 AGENTS.md 的智能体（Codex/Cursor 等）使用。完整剧本见 `.agents/skills/engineering-os/`；质量门禁见 `.agents/skills/quality-contract-gate/`。
+> **本文件是路由表，不是方法论文档。** 不要在这里解释"为什么"，只回答"该读哪个文件"。
+
+> **强制使用**：任何软件开发任务——包括单点 bug 排查/修复、改代码、加功能、重构、迁移、建测试、复盘——都必须先按本文件路由到对应剧本。单点模式是三种标准进入方式之一。禁止以"任务简单、直接查代码即可"为由跳过；全局铁律对任何模式生效。
+
+## 三种进入方式
+
+1. **全流程**：从 0 开始新项目 → 按 01 顺序推进，每阶段达到出口标准才进下一个。
+2. **单点**：诉求明确指向某一阶段 → 直接进对应剧本（"排查 bug"→05、"修复 bug"→06、"建门禁"→07）。单点是标准入口，不是豁免。
+3. **中途接入**：接手进行中或判不清阶段 → 先跑 `SKILL.md` 的"现状诊断 checklist"输出阶段判定。
+
+## 阶段地图
+
+| # | 阶段 | 剧本文件（相对本文件） | 何时进入 |
+|---|---|---|---|
+| 01 | 需求分析 | skills/engineering-os/playbooks/01-requirements-analysis.md | 有诉求但边界/背景未理清 |
+| 02 | 需求确定 | skills/engineering-os/playbooks/02-requirements-confirmation.md | 需求已成文，待收敛为可开工范围 |
+| 03 | 方案设计 | skills/engineering-os/playbooks/03-solution-design.md | 需求已确认，要定怎么做 |
+| 04 | 开发 | skills/engineering-os/playbooks/04-development.md | 任务清单与契约就绪 |
+| 05 | 查 bug | skills/engineering-os/playbooks/05-bug-hunting.md | 有缺陷现象，待定位根因 |
+| 06 | 改 bug | skills/engineering-os/playbooks/06-bug-fixing.md | 根因已确认 |
+| 07 | 质量门禁 | skills/engineering-os/playbooks/07-quality-gate.md | 有首个可运行模块 |
+| 08 | 交付复盘 | skills/engineering-os/playbooks/08-delivery-retrospective.md | 交付物齐备且门禁绿 |
+| 09 | 运维部署 | skills/engineering-os/playbooks/09-ops-deployment.md | （预留插槽，未启用） |
+
+> 各阶段的**出口标准、步骤 checklist、常见坑**只在对应剧本里，本表不重复——重复即漂移。
+
+## 全局铁律（任何模式不可绕过）
+
+> 事实源：`skills/engineering-os/SKILL.md` §四。本处为注入副本，条数顺序由 `scripts/check_docs.py` 机检。
+
+1. 需求未经用户确认不写代码。确认是剧本 02 的唯一人工闸门——必须得到用户对"是否开始写代码"的**肯定答复**；沉默不是通过。未确认前只允许分析与文档产出。
+2. 验证设施零侵入业务代码；禁止为绿灯改业务代码。
+3. 发现与修复分离：验证轮次只记录缺陷（现象/根因/证据/建议/评级），修复走 05→06 独立循环。
+4. 每阶段出口标准未达标不进下一阶段，逐条核对，不以"感觉差不多"判定。
+5. 开发到达关键节点（阶段完成/重要功能落地/架构变更）必须同步维护本地相关文档，文档与实现不同步不得进入下一阶段。
+6. 本地环境先问开发者，不问不确定；智能体不确定时先向开发者确认。
+7. 新建文件必须带 `@author` 标注，格式按语言适配注释语法：`// @author: yangtaiwei`（Java/JS/TS/Go）、`# @author: yangtaiwei`（Python/Shell/Ruby）。
+
+## 持续进化
+
+踩坑 → 按格式追加 `skills/engineering-os/PATCHES.md`（状态"待验证"）→ 实战验证 ≥2 次后升格，**首选机器化**（lint/测试/守卫），其次正文散文，再次归档。补丁正文只增不删。
+
+日常查踩坑用关键词检索，不要通读全文（全量约 10K+ token）：
+
+```bash
+grep -n -i "关键词" .agents/skills/engineering-os/PATCHES.md .agents/skills/engineering-os/PATCHES-archive.md
+```
